@@ -1,0 +1,8 @@
+Paid Tools and Services Used - Study Buddy AI
+
+1. Google Gemini (Gemini Pro)
+Official Link: https://gemini.google.com/
+Project Repository Link: https://github.com/payal-codes-web/Study-Buddy-AI
+Purpose: Used during development to help write, debug, and organize the Python code for the Study Buddy AI project.
+
+Note: All libraries and APIs used inside the project (Python, Streamlit, Google Gemini API Free Tier, PyPDF, python-docx, python-pptx, Pandas, python-dotenv) are free to use.
