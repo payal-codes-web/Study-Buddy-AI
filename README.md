@@ -28,8 +28,4 @@ Run the following command in your terminal:
 `streamlit run app.py`
 Then open `http://localhost:8501` in your browser.
 
-## Group Members 
 
-* Payal
-* Wania Naeem
-* Farwa Naz
