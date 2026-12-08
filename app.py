@@ -238,7 +238,7 @@ def extract_json(raw_text: str):
     return json.loads(cleaned)
 
 def call_gemini(contents, max_tokens: int = 2500) -> str:
-    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
+    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
     last_err = None
     for m in models:
         try:
@@ -479,7 +479,7 @@ k1, k2, k3, k4 = st.columns(4)
 k1.metric("Active Material", "Loaded" if st.session_state.study_text else "None")
 k2.metric("Flashcards", f"{len(st.session_state.flashcards)} Cards")
 k3.metric("Quizzes Taken", f"{len(rev_logs)} Tests")
-avg_sc = round(sum(int(x["Score"].replace("%", "")) for x in rev_logs) / len(rev_logs)) if rev_logs else 0
+avg_sc = round(sum(int(str(x.get("Score", "0")).replace("%", "")) for x in rev_logs) / len(rev_logs)) if rev_logs else 0
 k4.metric("Mastery Score", f"{avg_sc}%")
 
 st.write("")
@@ -491,7 +491,7 @@ tab1, tab2, tab3, tab4 = st.tabs([
     "Spaced Revision & Analytics"
 ])
 
-# ---------------- TAB 1: CHAT WITH SHORT ANALOGY CLUES (NO ASTERISKS, NO SPOILERS) ----------------
+# ---------------- TAB 1: CHAT WITH SHORT ANALOGY CLUES ----------------
 with tab1:
     if not st.session_state.study_text:
         st.markdown("""
@@ -654,7 +654,7 @@ STUDY MATERIAL:
                     sync_workspace_to_db(current_uid)
                     st.rerun()
 
-# ---------------- TAB 3: PRACTICE QUIZ (ON-DEMAND "SHOW HINT" BUTTON) ----------------
+# ---------------- TAB 3: PRACTICE QUIZ ----------------
 with tab3:
     if not st.session_state.study_text:
         st.markdown("""
@@ -697,7 +697,6 @@ STUDY MATERIAL:
         if st.session_state.quiz:
             open_hints = set(st.session_state.get("quiz_open_hints", []))
 
-            # Render questions with an optional "Show Hint" toggle button (only when Guided Hint Mode is ON)
             for i, q in enumerate(st.session_state.quiz):
                 if guided_mode:
                     q_col, h_col = st.columns([4.5, 1])
@@ -768,7 +767,7 @@ with tab4:
     if not logs:
         st.info("No quizzes completed yet. Complete a Practice Quiz to view your mastery analytics.")
     else:
-        scores = [int(x["Score"].replace("%", "")) for x in logs]
+        scores = [int(str(x.get("Score", "0")).replace("%", "")) for x in logs]
         a1, a2, a3 = st.columns(3)
         a1.metric("Best Score", f"{max(scores)}%")
         a2.metric("Mastered (≥70%)", f"{sum(1 for s in scores if s >= 70)} Topics")
@@ -786,24 +785,24 @@ with tab4:
         with c_plan:
             st.markdown("#### Revision Action Plan")
             for item in reversed(logs[-4:]):
-                sc = int(item["Score"].replace("%", ""))
+                sc = int(str(item.get("Score", "0")).replace("%", ""))
                 clr = "#10b981" if sc >= 70 else "#f59e0b"
+                rev_date = item.get("Next Revision Date", item.get("Next Spaced Revision", "—"))
                 st.markdown(f"""
                 <div class="rev-card" style="border-left: 4px solid {clr};">
-                    <b>{item['Topic']}</b><br>
-                    <span style="font-size:0.84rem; color:#cbd5e1;">Score: <b>{item['Score']}</b> • Next Review: <b>{item.get('Next Revision Date', '')}</b></span>
+                    <b>{item.get('Topic', '—')}</b><br>
+                    <span style="font-size:0.84rem; color:#cbd5e1;">Score: <b>{item.get('Score', '—')}</b> • Next Review: <b>{rev_date}</b></span>
                 </div>
                 """, unsafe_allow_html=True)
 
-st.markdown("#### Complete Spaced Revision Log")
-clean_logs = []
-for row in logs:
+        st.markdown("#### Complete Spaced Revision Log")
+        clean_logs = []
+        for row in logs:
             clean_logs.append({
-                "Attempted On": row.get("Attempted On", "—"),
-                "Topic": row.get("Topic", "—"),
-                "Score": row.get("Score", "—"),
-                "Mastery Level": row.get("Mastery Level", "—"),
-                "Next Revision Date": row.get("Next Revision Date", row.get("Next Spaced Revision", "—"))
+                "Attempted On": row.get("Attempted On") or "—",
+                "Topic": row.get("Topic") or "—",
+                "Score": row.get("Score") or "—",
+                "Mastery Level": row.get("Mastery Level") or "—",
+                "Next Revision Date": row.get("Next Revision Date") or row.get("Next Spaced Revision") or "—"
             })
-st.dataframe(clean_logs, use_container_width=True)
-    
+        st.dataframe(clean_logs, use_container_width=True)
